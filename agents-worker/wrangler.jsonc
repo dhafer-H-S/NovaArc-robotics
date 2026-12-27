@@ -1,0 +1,56 @@
+{
+  // ============================================================
+  // nova-arc-agents — live-browser worker for user-created agents.
+  //
+  // Hosts the AgentBrowserRoom Durable Object: a keep-alive Cloudflare
+  // Browser Rendering session that runs an agent's computer-use loop and
+  // bridges it to the user over a WebSocket (screenshots out, live user
+  // input in for human sign-in). Passwords are NEVER stored — the user signs
+  // in themselves; only the resulting session cookies are saved (encrypted,
+  // with consent) so they don't sign in every time.
+  // ============================================================
+  "name": "nova-arc-agents",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/index.ts",
+
+  "vars": {
+    "PUBLIC_APP_URL": "<your-app-url>"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "novaarc",
+      "database_id": "<your-d1-database-id>"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "novaarc-assets"
+    }
+  ],
+
+  // Cloudflare Browser Rendering — the live headful-style session the agent drives.
+  "browser": {
+    "binding": "BROWSER"
+  },
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AGENT_BROWSER",
+        "class_name": "AgentBrowserRoom"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["AgentBrowserRoom"]
+    }
+  ]
+}

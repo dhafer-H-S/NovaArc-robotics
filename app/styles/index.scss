@@ -1,0 +1,21 @@
+@import './variables.scss';
+@import './z-index.scss';
+@import './animations.scss';
+@import './components/terminal.scss';
+@import './components/resize-handle.scss';
+@import './components/code.scss';
+@import './components/editor.scss';
+@import './components/toast.scss';
+@import './rtl.scss';
+
+/* Reset browser default button background so border-only buttons render correctly */
+button {
+  background-color: transparent;
+  background-image: none;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+}

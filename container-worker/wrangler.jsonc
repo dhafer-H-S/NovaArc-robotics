@@ -1,0 +1,57 @@
+{
+  "name": "nova-arc-containers",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/index.ts",
+
+  "containers": [
+    {
+      "class_name": "DevContainer",
+      "image": "./Dockerfile",
+      "instance_type": "standard-2",
+      "max_instances": 100
+    },
+    {
+      "class_name": "RemotionRenderer",
+      "image": "./Dockerfile.remotion",
+      "instance_type": "standard-4",
+      "max_instances": 20
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEV_CONTAINER",
+        "class_name": "DevContainer"
+      },
+      {
+        "name": "RENDER_CONTAINER",
+        "class_name": "RemotionRenderer"
+      },
+      {
+        "name": "COLLAB_ROOMS",
+        "class_name": "CollabRoom"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DevContainer"]
+    },
+    {
+      "tag": "v2",
+      "new_classes": ["CollabRoom"]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["RemotionRenderer"]
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NovaArc Robotics · A Scientific Overview · Dr. George</title>
+<style>
+  /* ────────────────────────────────────────────────────────────────────────
+     NovaArc Robotics · Scientific presentation
+     Self-contained. No external dependencies (works fully offline).
+     Navigation:  → / Space / click-right = next · ← / click-left = previous
+                  Home = first · End = last · F = fullscreen
+                  N or S = toggle speaker notes · P = print / export PDF
+     ──────────────────────────────────────────────────────────────────────── */
+  :root {
+    --bg:        #070b14;
+    --bg-2:      #0b1222;
+    --panel:     #0e1626;
+    --ink:       #e8eefb;
+    --ink-soft:  #aab6cf;
+    --ink-dim:   #6b7a99;
+    --line:      #1d2a42;
+    --compute:   #6366f1; /* indigo  */
+    --ai:        #8b5cf6; /* violet  */
+    --mcu:       #38bdf8; /* sky     */
+    --data:      #22c55e; /* green   */
+    --power:     #eab308; /* amber   */
+    --ground:    #94a3b8; /* slate   */
+    --motor:     #f43f5e; /* rose    */
+    --cam:       #06b6d4; /* cyan    */
+    --accent:    #8b5cf6;
+    --radius:    16px;
+    --serif:     "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans:      -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    --mono:      "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  body { overflow: hidden; }
+
+  /* Subtle scientific grid + radial glow behind everything */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(1200px 700px at 78% -10%, rgba(139,92,246,.18), transparent 60%),
+      radial-gradient(900px 600px at 8% 110%, rgba(56,189,248,.12), transparent 55%),
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 46px 46px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 46px 46px,
+      var(--bg);
+    opacity: 1;
+    mask-image: radial-gradient(130% 120% at 50% 40%, #000 55%, transparent 100%);
+  }
+
+  /* Deck = 16:9 stage, scaled to fit the viewport */
+  #stage-wrap { position: fixed; inset: 0; display: grid; place-items: center; z-index: 1; }
+  #stage {
+    position: relative;
+    width: 1280px; height: 720px;
+    transform-origin: center center;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    padding: 58px 72px 64px;
+    display: none;
+    flex-direction: column;
+    animation: fade .5s ease both;
+  }
+  .slide.active { display: flex; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
+
+  /* Chrome: progress bar + footer */
+  #progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--mcu), var(--ai)); z-index: 5; transition: width .35s ease; box-shadow: 0 0 14px rgba(139,92,246,.7); }
+  #footer { position: fixed; bottom: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 12px; color: var(--ink-dim); letter-spacing: .04em; pointer-events: none; }
+  #footer .brand { font-weight: 700; color: var(--ink-soft); letter-spacing: .14em; }
+  #footer .brand b { color: var(--ai); }
+  #footer .count { font-variant-numeric: tabular-nums; }
+
+  /* Typography */
+  .kicker { font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: var(--mcu); font-weight: 700; margin: 0 0 14px; display: flex; align-items: center; gap: 12px; }
+  .kicker::before { content: ""; width: 30px; height: 2px; background: linear-gradient(90deg, var(--mcu), transparent); display: inline-block; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: 60px; line-height: 1.04; margin: 0 0 18px; letter-spacing: -.01em; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: 40px; line-height: 1.08; margin: 0 0 20px; letter-spacing: -.01em; }
+  h3 { font-size: 20px; margin: 0 0 8px; font-weight: 700; letter-spacing: .01em; }
+  p  { font-size: 20px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 14px; }
+  .lead { font-size: 23px; color: var(--ink); }
+  .dim { color: var(--ink-dim); }
+  strong, b { color: var(--ink); font-weight: 700; }
+  em { color: var(--mcu); font-style: normal; font-weight: 600; }
+  code, .mono { font-family: var(--mono); font-size: .88em; color: var(--mcu); background: rgba(56,189,248,.08); padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(56,189,248,.16); }
+  .muted-code { color: var(--ai); background: rgba(139,92,246,.08); border-color: rgba(139,92,246,.18); }
+
+  ul.clean { list-style: none; padding: 0; margin: 0; }
+  ul.clean li { position: relative; padding-left: 30px; margin-bottom: 15px; font-size: 19px; line-height: 1.45; color: var(--ink-soft); }
+  ul.clean li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 9px; height: 9px; border-radius: 3px; background: var(--ai); box-shadow: 0 0 10px rgba(139,92,246,.8); }
+  ul.clean li b { color: var(--ink); }
+
+  .grid { display: grid; gap: 20px; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: repeat(3,1fr); }
+  .cols-12-7 { grid-template-columns: 5fr 7fr; }
+  .cols-7-12 { grid-template-columns: 7fr 5fr; }
+  .fill { flex: 1; min-height: 0; }
+  .center-v { justify-content: center; }
+
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+  .card.glow { box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 40px rgba(0,0,0,.35); }
+  .card h3 { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 4px; display: inline-block; flex: none; }
+
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: rgba(255,255,255,.02); }
+
+  .eq { font-family: var(--serif); font-size: 24px; color: var(--ink); background: rgba(139,92,246,.06); border: 1px solid rgba(139,92,246,.18); border-left: 3px solid var(--ai); border-radius: 10px; padding: 16px 20px; margin: 6px 0 16px; line-height: 1.6; }
+  .eq var { font-style: italic; color: var(--mcu); }
+  .eq sub { font-size: .7em; }
+  .eq .op { color: var(--ink-dim); margin: 0 6px; }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat .n { font-family: var(--serif); font-size: 46px; font-weight: 700; line-height: 1; color: var(--ink); }
+  .stat .n.ai { color: var(--ai); } .stat .n.mcu { color: var(--mcu); } .stat .n.data { color: var(--data); } .stat .n.power { color: var(--power); }
+  .stat .l { font-size: 14px; color: var(--ink-dim); letter-spacing: .04em; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag { font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; background: rgba(255,255,255,.015); }
+
+  .callout { border-left: 3px solid var(--mcu); padding: 4px 0 4px 18px; color: var(--ink); font-size: 20px; }
+
+  /* Title slide */
+  .title-slide { justify-content: center; }
+  .title-slide h1 { font-size: 72px; }
+  .byline { margin-top: 26px; display: flex; align-items: center; gap: 18px; color: var(--ink-soft); font-size: 18px; }
+  .byline .avatar { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--ai), var(--compute)); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; color: #fff; font-size: 22px; box-shadow: 0 6px 24px rgba(99,102,241,.45); }
+  .byline b { color: var(--ink); } .byline .sep { color: var(--ink-dim); }
+
+  svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .svg-wrap { width: 100%; height: 100%; display: grid; place-items: center; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  /* Speaker notes */
+  #notes { position: fixed; z-index: 6; left: 50%; bottom: 0; transform: translateX(-50%); width: min(1180px, 94vw); max-height: 42vh; overflow: auto; background: rgba(6,10,20,.97); border: 1px solid var(--line); border-bottom: none; border-radius: 14px 14px 0 0; padding: 18px 26px; box-shadow: 0 -20px 60px rgba(0,0,0,.6); display: none; }
+  #notes.show { display: block; }
+  #notes h4 { margin: 0 0 8px; color: var(--ai); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
+  #notes p { font-size: 16px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 8px; }
+  #notes .hint { color: var(--ink-dim); font-size: 12px; }
+
+  .hint-bar { position: fixed; top: 12px; right: 16px; z-index: 5; font-size: 11.5px; color: var(--ink-dim); letter-spacing: .06em; font-family: var(--mono); }
+
+  /* Print / export: stack every slide top to bottom */
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body { overflow: visible; }
+    .backdrop, #progress, #footer, #notes, .hint-bar { display: none !important; }
+    #stage-wrap { position: static; display: block; }
+    #stage { transform: none !important; width: 1280px; height: auto; }
+    .slide { position: relative; inset: auto; display: flex !important; page-break-after: always; break-after: page; height: 720px; animation: none; border-bottom: 1px solid #000; }
+  }
+</style>
+</head>
+<body>
+  <div class="backdrop"></div>
+  <div id="progress"></div>
+  <div class="hint-bar">→ next · ← back · N notes · F full · P pdf</div>
+
+  <div id="stage-wrap">
+    <div id="stage">
+
+      <!-- ░░░ 1 · TITLE ░░░ -->
+      <section class="slide title-slide" data-section="Introduction"
+        data-notes="Welcome the audience. Frame the talk as an engineering-science overview, not a product pitch. The central thesis in one sentence: NovaArc Robotics delivers expert-level hardware design by placing a small, tightly-constrained language model inside a loop of deterministic algorithms and mathematical models, so the intelligence lives in the loop and its constraints, not in an enormous, expensive model. Everything that follows defends that claim with the actual system.">
+        <p class="kicker">University Research Colloquium · Robotics Module</p>
+        <h1>NovaArc&nbsp;Robotics</h1>
+        <p class="lead" style="max-width: 900px;">An algorithmic architecture for turning a plain-language idea into a wired, coded, and simulated electronics system. <em>Intelligent without the cost of a monolithic AI</em>.</p>
+        <div class="byline">
+          <div class="avatar">G</div>
+          <div>Presented by <b>Dr.&nbsp;George</b> <span class="sep">·</span> A scientific view of the reasoning loop, machine learning, and self-healing design pipeline</div>
+        </div>
+        <div class="tag-row" style="margin-top: 34px;">
+          <span class="tag">Bounded cognition loop</span>
+          <span class="tag">Deterministic repair &amp; validation</span>
+          <span class="tag">Grounded knowledge acquisition</span>
+          <span class="tag">In-browser physics simulation</span>
+        </div>
+      </section>
+
+      <!-- ░░░ 2 · THESIS / PROBLEM ░░░ -->
+      <section class="slide" data-section="Thesis"
+        data-notes="State the problem precisely. Hardware prototyping has four classic barriers: knowing WHAT to build, WHICH parts, HOW to wire, and HOW to program. A naive solution is to throw every step at a giant frontier model, which is correct but financially and computationally unbounded. Our thesis: most of these steps are WELL-POSED problems with exact algorithmic solutions. We only need a language model for the genuinely open-ended, generative moments, and even then we constrain it hard and verify its output with deterministic code.">
+        <p class="kicker">The Scientific Problem</p>
+        <h2>Expert hardware design is mostly a <em>well-posed</em> problem</h2>
+        <div class="grid cols-2 fill">
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--motor)"></span>The four classic barriers</h3>
+            <ul class="clean">
+              <li><b>What</b> to build: the concept and behaviour</li>
+              <li><b>Which</b> components: the bill of materials</li>
+              <li><b>How</b> to wire: a correct electrical graph</li>
+              <li><b>How</b> to program: flashable firmware</li>
+            </ul>
+            <p class="dim" style="margin-top:10px;font-size:16px;">The naïve answer, routing every step through one large, always-on model, is correct but <b>unbounded in cost</b>.</p>
+          </div>
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--data)"></span>Our claim</h3>
+            <p>Three of the four barriers are <b>deterministic</b>: pin names, electrical validity, phase ordering, library resolution and part specs have <em>exact right answers</em>, with no "intelligence" required, only the right algorithm.</p>
+            <div class="callout" style="margin-top:8px;">So we spend a language model <b>only</b> on the open-ended steps, then <b>verify and repair</b> its output with cheap, exact code.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 3 · THE BIG IDEA · HYBRID STACK ░░░ -->
+      <section class="slide" data-section="Core Idea"
+        data-notes="This is the heart of the talk. Describe the inverted cost pyramid. At the base, deterministic algorithms (near-zero cost, run on CPU) handle the bulk of correctness. Above them, closed-form mathematical models. Above that, light machine-learning / pattern components. Only the thin apex is a language model, and it runs at low temperature (0.2), bounded token budgets, and through a tiered router (a cheaper reasoning tier first, a fallback second). The width of each band is proportional to how much work it does, while the colour intensity hints at cost per unit of work. The punchline: the expensive layer does the LEAST work.">
+        <p class="kicker">The Core Idea</p>
+        <h2>An <em>inverted cost pyramid</em> of intelligence</h2>
+        <div class="grid cols-7-12 fill">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 560 440" role="img" aria-label="Inverted cost pyramid">
+              <defs>
+                <linearGradient id="apex" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+              </defs>
+              <!-- apex (LLM) -->
+              <polygon points="218,60 342,60 398,150 162,150" fill="url(#apex)" opacity=".97"/>
+              <text x="280" y="102" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Constrained LLM</text>
+              <text x="280" y="126" text-anchor="middle" fill="#e8eefb" font-size="11.5">generative only · T=0.2</text>
+              <!-- ML -->
+              <polygon points="162,150 398,150 448,245 112,245" fill="#38bdf8" opacity=".9"/>
+              <text x="280" y="192" text-anchor="middle" fill="#061826" font-size="15" font-weight="800">Machine learning</text>
+              <text x="280" y="216" text-anchor="middle" fill="#061826" font-size="11.5">intent · pattern matching</text>
+              <!-- math -->
+              <polygon points="112,245 448,245 492,335 68,335" fill="#22c55e" opacity=".88"/>
+              <text x="280" y="288" text-anchor="middle" fill="#05160b" font-size="15" font-weight="800">Mathematical models</text>
+              <text x="280" y="312" text-anchor="middle" fill="#05160b" font-size="11.5">validity · cost · power budget</text>
+              <!-- deterministic base -->
+              <polygon points="68,335 492,335 530,418 30,418" fill="#eab308" opacity=".95"/>
+              <text x="280" y="372" text-anchor="middle" fill="#1a1403" font-size="16" font-weight="800">Deterministic algorithms</text>
+              <text x="280" y="394" text-anchor="middle" fill="#1a1403" font-size="11.5">normalize · validate · reconcile · cache</text>
+              <text x="280" y="412" text-anchor="middle" fill="#1a1403" font-size="10.5" opacity=".85">does the MOST work · costs the LEAST</text>
+              <!-- axis arrows -->
+              <line x1="18" y1="60" x2="18" y2="418" stroke="#6b7a99" stroke-width="1.4"/>
+              <text x="12" y="70" fill="#aab6cf" font-size="11" transform="rotate(-90 12 70)" text-anchor="end">cost&nbsp;per&nbsp;unit&nbsp;↑</text>
+              <line x1="546" y1="418" x2="546" y2="60" stroke="#6b7a99" stroke-width="1.4"/>
+              <text x="554" y="428" fill="#aab6cf" font-size="11" transform="rotate(-90 554 428)" text-anchor="start">work&nbsp;done&nbsp;↑</text>
+            </svg>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <p class="lead">NovaArc does not train or run a costly foundation model, and it does not brute-force every decision through one.</p>
+            <ul class="clean">
+              <li><b>Deterministic algorithms</b> settle everything with a provably correct answer, essentially free.</li>
+              <li><b>Mathematical models</b> check electrical validity, cost, and power as closed-form constraints.</li>
+              <li><b>Machine learning</b> classifies intent and matches patterns.</li>
+              <li><b>A constrained language model</b> is invoked only for the narrow creative steps, then its output is <em>checked and repaired</em> by the layers beneath it.</li>
+            </ul>
+            <div class="callout">The intelligence is in the <b>loop and the constraints</b>, not in the size of the model.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 4 · THE COGNITION LOOP (HERO) ░░░ -->
+      <section class="slide" data-section="The Loop"
+        data-notes="This is the flagship diagram: the closed cognition loop. Walk it clockwise. (1) Perceive intent: a regex/ML classifier detects whether the idea is a simple microcontroller build or an autonomous AI system. (2) Elicit: interactive clarifying questions reduce uncertainty. (3) Generate: the constrained LLM emits structured machine-readable blocks. (4) Normalize: a deterministic finite-state repair fixes pin-name variants. (5) Validate: a graph check against the pin registry returns a set of issues. (6) If issues is non-empty, a TARGETED repair call fixes exactly those issues, a bounded loop, not open-ended. (7) Reconcile: the phase timeline is projected to a consistent state. (8) Simulate: a virtual AVR machine runs the firmware as ground truth. (9) Persist &amp; learn: new parts are grounded from the internet and saved forever. The loop closes: the system converges when the validation set is empty.">
+        <p class="kicker">How It Thinks</p>
+        <h2>The NovaArc cognition loop</h2>
+        <div class="svg-wrap fill" style="padding-bottom: 30px;">
+          <svg viewBox="0 0 1120 480" role="img" aria-label="The NovaArc cognition loop">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/>
+              </marker>
+              <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000" flood-opacity=".45"/></filter>
+            </defs>
+
+            <!-- central hub -->
+            <circle cx="560" cy="240" r="92" fill="#0e1626" stroke="#8b5cf6" stroke-width="1.5" filter="url(#soft)"/>
+            <text x="560" y="222" text-anchor="middle" fill="#e8eefb" font-size="19" font-weight="700" font-family="var(--serif)">Bounded</text>
+            <text x="560" y="248" text-anchor="middle" fill="#e8eefb" font-size="19" font-weight="700" font-family="var(--serif)">cognition</text>
+            <text x="560" y="272" text-anchor="middle" fill="#e8eefb" font-size="19" font-weight="700" font-family="var(--serif)">loop</text>
+
+            <!-- nodes placed on an ellipse -->
+            <!-- helper: each node = rounded rect + label + index -->
+            <g font-family="var(--sans)">
+              <!-- 1 perceive -->
+              <g filter="url(#soft)"><rect x="470" y="14" width="180" height="56" rx="12" fill="#0b1222" stroke="#38bdf8" stroke-width="1.4"/></g>
+              <text x="560" y="38" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800">1 · PERCEIVE INTENT</text>
+              <text x="560" y="58" text-anchor="middle" fill="#aab6cf" font-size="12">classify build type</text>
+
+              <!-- 2 elicit -->
+              <g filter="url(#soft)"><rect x="812" y="70" width="180" height="56" rx="12" fill="#0b1222" stroke="#38bdf8" stroke-width="1.4"/></g>
+              <text x="902" y="94" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800">2 · ELICIT</text>
+              <text x="902" y="114" text-anchor="middle" fill="#aab6cf" font-size="12">clarifying questions</text>
+
+              <!-- 3 generate -->
+              <g filter="url(#soft)"><rect x="930" y="212" width="180" height="56" rx="12" fill="#0b1222" stroke="#8b5cf6" stroke-width="1.4"/></g>
+              <text x="1020" y="236" text-anchor="middle" fill="#8b5cf6" font-size="12" font-weight="800">3 · GENERATE</text>
+              <text x="1020" y="256" text-anchor="middle" fill="#aab6cf" font-size="12">structured blocks (LLM)</text>
+
+              <!-- 4 normalize -->
+              <g filter="url(#soft)"><rect x="812" y="354" width="180" height="56" rx="12" fill="#0b1222" stroke="#eab308" stroke-width="1.4"/></g>
+              <text x="902" y="378" text-anchor="middle" fill="#eab308" font-size="12" font-weight="800">4 · NORMALIZE</text>
+              <text x="902" y="398" text-anchor="middle" fill="#aab6cf" font-size="12">FSM pin repair</text>
+
+              <!-- 5 validate -->
+              <g filter="url(#soft)"><rect x="470" y="410" width="180" height="56" rx="12" fill="#0b1222" stroke="#22c55e" stroke-width="1.4"/></g>
+              <text x="560" y="434" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="800">5 · VALIDATE</text>
+              <text x="560" y="454" text-anchor="middle" fill="#aab6cf" font-size="12">graph check → issues</text>
+
+              <!-- 6 reconcile -->
+              <g filter="url(#soft)"><rect x="128" y="354" width="180" height="56" rx="12" fill="#0b1222" stroke="#eab308" stroke-width="1.4"/></g>
+              <text x="218" y="378" text-anchor="middle" fill="#eab308" font-size="12" font-weight="800">6 · RECONCILE</text>
+              <text x="218" y="398" text-anchor="middle" fill="#aab6cf" font-size="12">furthest-done-wins</text>
+
+              <!-- 7 simulate -->
+              <g filter="url(#soft)"><rect x="10" y="212" width="180" height="56" rx="12" fill="#0b1222" stroke="#06b6d4" stroke-width="1.4"/></g>
+              <text x="100" y="236" text-anchor="middle" fill="#06b6d4" font-size="12" font-weight="800">7 · SIMULATE</text>
+              <text x="100" y="256" text-anchor="middle" fill="#aab6cf" font-size="12">virtual AVR ground truth</text>
+
+              <!-- 8 learn -->
+              <g filter="url(#soft)"><rect x="128" y="70" width="180" height="56" rx="12" fill="#0b1222" stroke="#f43f5e" stroke-width="1.4"/></g>
+              <text x="218" y="94" text-anchor="middle" fill="#f43f5e" font-size="12" font-weight="800">8 · LEARN</text>
+              <text x="218" y="114" text-anchor="middle" fill="#aab6cf" font-size="12">ground &amp; persist parts</text>
+            </g>
+
+            <!-- orbital arrows between consecutive nodes (clockwise) -->
+            <g fill="none" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow)" opacity=".8">
+              <path d="M650,46 Q760,40 835,78"/>
+              <path d="M992,110 Q1030,150 1022,206"/>
+              <path d="M1018,268 Q1000,330 988,352"/>
+              <path d="M812,392 Q730,430 652,440"/>
+              <path d="M470,444 Q380,432 308,398"/>
+              <path d="M128,392 Q96,330 112,270"/>
+              <path d="M100,212 Q96,150 130,118"/>
+              <path d="M308,82 Q390,44 468,42"/>
+            </g>
+
+            <!-- inner spokes to hub -->
+            <g stroke="#1d2a42" stroke-width="1.2" opacity=".7">
+              <line x1="560" y1="70" x2="560" y2="148"/>
+              <line x1="812" y1="108" x2="636" y2="196"/>
+              <line x1="930" y1="240" x2="652" y2="240"/>
+              <line x1="812" y1="372" x2="636" y2="286"/>
+              <line x1="560" y1="410" x2="560" y2="332"/>
+              <line x1="308" y1="372" x2="486" y2="286"/>
+              <line x1="190" y1="240" x2="468" y2="240"/>
+              <line x1="308" y1="108" x2="486" y2="196"/>
+            </g>
+
+            <!-- repair feedback arrow 5 -> 3 -->
+            <path d="M636,428 Q900,470 1010,272" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrow)" opacity=".85"/>
+            <text x="880" y="470" fill="#f43f5e" font-size="12" font-weight="700">issues ≠ ∅ → targeted repair</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ░░░ 5 · THE PIPELINE (7 PHASES) ░░░ -->
+      <section class="slide" data-section="Pipeline"
+        data-notes="The loop drives a seven-phase pipeline, the visible journey. Intake captures the idea and origin (from scratch vs improve). Brainstorm interviews the user. Visual renders a photorealistic concept. Components produces the bill of materials. Wiring produces an electrically-valid graph. Firmware writes flashable code. Package bundles everything. The phases are monotonic: a later 'done' forces all earlier phases done, which is the reconciliation algorithm we will see. Each phase emits one machine-readable block that a workspace panel consumes live.">
+        <p class="kicker">How It Does Its Job</p>
+        <h2>A seven-phase synthesis pipeline</h2>
+        <div class="svg-wrap" style="flex:0 0 auto; height:150px; margin-bottom:6px;">
+          <svg viewBox="0 0 1180 150" role="img" aria-label="Seven phase pipeline">
+            <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker></defs>
+            <g font-family="var(--sans)" text-anchor="middle">
+              <!-- 7 chips -->
+              <g><rect x="6"   y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#38bdf8" stroke-width="1.5"/><text x="81" y="70" fill="#38bdf8" font-size="13" font-weight="800">1 · INTAKE</text><text x="81" y="92" fill="#aab6cf" font-size="11.5">idea · origin · board</text></g>
+              <g><rect x="174" y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#8b5cf6" stroke-width="1.5"/><text x="249" y="70" fill="#8b5cf6" font-size="13" font-weight="800">2 · BRAINSTORM</text><text x="249" y="92" fill="#aab6cf" font-size="11.5">clarify &amp; decide</text></g>
+              <g><rect x="342" y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#06b6d4" stroke-width="1.5"/><text x="417" y="70" fill="#06b6d4" font-size="13" font-weight="800">3 · VISUAL</text><text x="417" y="92" fill="#aab6cf" font-size="11.5">concept render</text></g>
+              <g><rect x="510" y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#22c55e" stroke-width="1.5"/><text x="585" y="70" fill="#22c55e" font-size="13" font-weight="800">4 · COMPONENTS</text><text x="585" y="92" fill="#aab6cf" font-size="11.5">bill of materials</text></g>
+              <g><rect x="678" y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#eab308" stroke-width="1.5"/><text x="753" y="70" fill="#eab308" font-size="13" font-weight="800">5 · WIRING</text><text x="753" y="92" fill="#aab6cf" font-size="11.5">validated graph</text></g>
+              <g><rect x="846" y="40" width="150" height="70" rx="12" fill="#0e1626" stroke="#f43f5e" stroke-width="1.5"/><text x="921" y="70" fill="#f43f5e" font-size="13" font-weight="800">6 · FIRMWARE</text><text x="921" y="92" fill="#aab6cf" font-size="11.5">flashable code</text></g>
+              <g><rect x="1014" y="40" width="160" height="70" rx="12" fill="#0e1626" stroke="#6366f1" stroke-width="1.5"/><text x="1094" y="70" fill="#818cf8" font-size="13" font-weight="800">7 · PACKAGE</text><text x="1094" y="92" fill="#aab6cf" font-size="11.5">bundle &amp; export</text></g>
+              <!-- arrows -->
+              <g stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)" opacity=".8">
+                <line x1="158" y1="75" x2="172" y2="75"/><line x1="326" y1="75" x2="340" y2="75"/><line x1="494" y1="75" x2="508" y2="75"/>
+                <line x1="662" y1="75" x2="676" y2="75"/><line x1="830" y1="75" x2="844" y2="75"/><line x1="998" y1="75" x2="1012" y2="75"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="grid cols-3 fill">
+          <div class="card">
+            <h3><span class="dot" style="background:var(--mcu)"></span>Monotonic progress</h3>
+            <p class="dim" style="font-size:16px;">Phases advance in order but may loop back when the user changes direction. A completed later phase <b>implies</b> all earlier ones are complete.</p>
+          </div>
+          <div class="card">
+            <h3><span class="dot" style="background:var(--data)"></span>One block per phase</h3>
+            <p class="dim" style="font-size:16px;">Each phase emits exactly one machine-readable artifact (spec, components, wiring, firmware) consumed live by its own panel.</p>
+          </div>
+          <div class="card">
+            <h3><span class="dot" style="background:var(--power)"></span>Self-healing timeline</h3>
+            <p class="dim" style="font-size:16px;">A reconciliation pass repairs any phase that the model left "stuck," so the visible timeline is always consistent.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 6 · DUAL OUTPUT PROTOCOL ░░░ -->
+      <section class="slide" data-section="Protocol"
+        data-notes="Explain the dual-output contract, a key engineering decision. The model produces two channels at once: natural-language prose for the human, and hidden structured blocks for the machine. The prose explains. The blocks BUILD. This separation lets us treat the model's structured output as a typed protocol we can parse deterministically, validate, and repair. If the model only wrote a prose table, nothing would be built. The blocks are the contract.">
+        <p class="kicker">The Human-Machine Contract</p>
+        <h2>Dual output: <em>prose for people, blocks for machines</em></h2>
+        <div class="grid cols-2 fill">
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--mcu)"></span>Conversational channel</h3>
+            <p>Plain-language explanation, encouragement for non-experts, and inline <code>mermaid</code> diagrams: a system block diagram and a firmware logic flowchart.</p>
+            <div class="legend"><span><i style="background:var(--mcu)"></i>sensor → controller → actuator</span><span><i style="background:var(--data)"></i>what the code does</span></div>
+          </div>
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--ai)"></span>Structured channel (parsed)</h3>
+            <div class="tag-row">
+              <span class="tag">&lt;roboticsPhase&gt;</span>
+              <span class="tag">&lt;roboticsQuestions&gt;</span>
+              <span class="tag">&lt;roboticsSpec&gt;</span>
+              <span class="tag">&lt;roboticsComponents&gt;</span>
+              <span class="tag">&lt;roboticsWiring&gt;</span>
+              <span class="tag">&lt;novaArcAction file&gt;</span>
+            </div>
+            <p class="dim" style="margin-top:14px;font-size:16px;">A streaming parser extracts each typed block as it arrives and routes it to its panel: components, wiring graph, firmware files, timeline.</p>
+          </div>
+        </div>
+        <div class="callout" style="margin-top:4px;">A described BOM does nothing. The matching <b>typed block</b> is what actually builds the project, which is precisely why we can validate and repair it.</div>
+      </section>
+
+      <!-- ░░░ 7 · REQUIREMENT ELICITATION (active learning) ░░░ -->
+      <section class="slide" data-section="Understanding Humans"
+        data-notes="This slide answers 'how do we understand human requests and ask better questions.' Frame it as active learning / information-gain. The user's idea leaves the design under-specified: there's a distribution over possible builds. Each clarifying question is chosen to maximise expected information gain, to cut the uncertainty (entropy) of the specification the most. We ask 2 to 4 short questions as clickable cards (where, power, skill level, I/O). After the answers, the posterior over designs collapses to a near-unique build. This is why a beginner gets an expert result: the system extracts exactly the constraints it needs, nothing more.">
+        <p class="kicker">Understanding the Human</p>
+        <h2>Clarifying questions as <em>information gain</em></h2>
+        <div class="grid cols-12-7 fill">
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <p class="lead">A raw idea is <b>under-specified</b>: many valid builds satisfy it. We don't guess. We <em>ask the fewest questions that resolve the ambiguity</em>.</p>
+            <div class="eq">
+              <var>q</var><sub>next</sub> <span class="op">=</span> arg&nbsp;max<sub style="font-size:.6em"><var>q</var></sub> &nbsp; <b>IG</b>(<var>q</var>) <span class="op">=</span> H(<var>spec</var>) <span class="op">−</span> 𝔼[H(<var>spec</var> | <var>a</var>)]
+            </div>
+            <p class="dim" style="font-size:16px;">Each question is chosen to maximise expected information gain, the reduction in the entropy of the specification. Two to four questions typically collapse the design space to a near-unique build.</p>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;gap:14px;">
+            <div class="card">
+              <h3 style="font-size:16px;"><span class="dot" style="background:var(--mcu)"></span>Where will it run?</h3>
+              <div class="tag-row"><span class="tag">Indoors</span><span class="tag">Outdoors</span><span class="tag">Both</span></div>
+            </div>
+            <div class="card">
+              <h3 style="font-size:16px;"><span class="dot" style="background:var(--power)"></span>How is it powered?</h3>
+              <div class="tag-row"><span class="tag">USB</span><span class="tag">Battery</span><span class="tag">Wall adapter</span><span class="tag">Not sure</span></div>
+            </div>
+            <div class="card">
+              <h3 style="font-size:16px;"><span class="dot" style="background:var(--data)"></span>Your experience?</h3>
+              <div class="tag-row"><span class="tag">First build</span><span class="tag">Some</span><span class="tag">Confident</span></div>
+            </div>
+            <p class="dim" style="font-size:13px;margin:0;">Rendered as clickable cards: a beginner answers by pointing, not by knowing electronics.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 8 · DETERMINISTIC ALGORITHM 1: PIN NORMALIZATION ░░░ -->
+      <section class="slide" data-section="Algorithms · Repair"
+        data-notes="Now the deterministic core: three exact algorithms. First: pin normalization. Language models reliably slip on hardware pin names: they write D13 where the Arduino element's real pin is the bare number 13, or GND where it must be GND.1. A wire to a non-existent pin renders to nowhere and cannot simulate. Rather than re-prompt the expensive model until it's right, we run a finite-state repair: a per-board set of rewrite rules maps every common variant to the one canonical name. It is deterministic, instantaneous, and provably correct against a registry, the single source of truth for every part's real pins.">
+        <p class="kicker">Deterministic Algorithm · 1 of 3</p>
+        <h2>Pin normalization: a finite-state repair</h2>
+        <div class="grid cols-2 fill">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 520 380" role="img" aria-label="Pin normalization state machine">
+              <defs><marker id="na" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#eab308"/></marker></defs>
+              <!-- inputs -->
+              <g font-family="var(--mono)" text-anchor="middle">
+                <rect x="20" y="30"  width="150" height="42" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.3"/><text x="95"  y="56" fill="#fda4af" font-size="15">"D13"</text>
+                <rect x="20" y="98"  width="150" height="42" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.3"/><text x="95"  y="124" fill="#fda4af" font-size="15">"GND"</text>
+                <rect x="20" y="166" width="150" height="42" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.3"/><text x="95"  y="192" fill="#fda4af" font-size="15">"GPIO21"</text>
+                <rect x="20" y="234" width="150" height="42" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.3"/><text x="95"  y="260" fill="#fda4af" font-size="15">"VCC"</text>
+                <rect x="20" y="302" width="150" height="42" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.3"/><text x="95"  y="328" fill="#fda4af" font-size="15">"RST"</text>
+              </g>
+              <!-- FSM core -->
+              <rect x="210" y="130" width="110" height="120" rx="16" fill="#1a1403" stroke="#eab308" stroke-width="1.6"/>
+              <text x="265" y="178" text-anchor="middle" fill="#eab308" font-size="13" font-weight="800">board-aware</text>
+              <text x="265" y="198" text-anchor="middle" fill="#eab308" font-size="13" font-weight="800">rewrite</text>
+              <text x="265" y="218" text-anchor="middle" fill="#fde68a" font-size="11">rules + regex</text>
+              <!-- outputs -->
+              <g font-family="var(--mono)" text-anchor="middle">
+                <rect x="360" y="30"  width="140" height="42" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.3"/><text x="430" y="56"  fill="#86efac" font-size="15">"13"</text>
+                <rect x="360" y="98"  width="140" height="42" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.3"/><text x="430" y="124" fill="#86efac" font-size="15">"GND.1"</text>
+                <rect x="360" y="166" width="140" height="42" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.3"/><text x="430" y="192" fill="#86efac" font-size="15">"D21"</text>
+                <rect x="360" y="234" width="140" height="42" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.3"/><text x="430" y="260" fill="#86efac" font-size="15">"5V"</text>
+                <rect x="360" y="302" width="140" height="42" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.3"/><text x="430" y="328" fill="#86efac" font-size="15">"RESET"</text>
+              </g>
+              <!-- arrows in -->
+              <g stroke="#6b7a99" stroke-width="1.5" marker-end="url(#na)" opacity=".7" fill="none">
+                <path d="M170,51 Q200,120 210,150"/><path d="M170,119 Q200,150 208,170"/><path d="M170,187 Q200,190 210,190"/>
+                <path d="M170,255 Q200,230 208,212"/><path d="M170,323 Q200,260 210,232"/>
+              </g>
+              <!-- arrows out -->
+              <g stroke="#eab308" stroke-width="1.8" marker-end="url(#na)" opacity=".85" fill="none">
+                <path d="M320,150 Q345,100 358,72"/><path d="M322,165 Q345,140 358,128"/><path d="M322,190 Q345,190 358,188"/>
+                <path d="M322,215 Q345,240 358,246"/><path d="M320,230 Q345,290 358,314"/>
+              </g>
+            </svg>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <ul class="clean">
+              <li><b>Board-aware rules.</b> Arduino digital pins are bare numbers (<code>D13 → 13</code>); ESP32 keeps the prefix (<code>GPIO21 → D21</code>).</li>
+              <li><b>Canonical ground &amp; power.</b> <code>GND → GND.1</code>, <code>VCC → 5V</code>, <code>RST → RESET</code>, the first variant that actually exists on the part.</li>
+              <li><b>A registry is ground truth.</b> Every supported part's real pins are enumerated once, and the normalizer targets them exactly.</li>
+            </ul>
+            <div class="callout">Re-prompting a frontier model to "fix the pin" costs tokens and time. A rewrite rule fixes it in <b>microseconds, deterministically</b>.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 9 · DETERMINISTIC ALGORITHM 2: WIRING VALIDATION ░░░ -->
+      <section class="slide" data-section="Algorithms · Validation"
+        data-notes="Second algorithm: wiring validation as a graph check. We parse the diagram into a graph (parts are nodes, connections are edges). Then we run three exact tests: is there exactly one controller board? Does every part type exist in our registry? Does every connection endpoint reference a real part and a pin that exists on it? The result is a SET of issues. An empty set means the circuit is electrically well-formed and may be simulated or stored. A non-empty set feeds the repair loop. This is classical graph validation: no probability, no model, a provable yes/no on each constraint.">
+        <p class="kicker">Deterministic Algorithm · 2 of 3</p>
+        <h2>Wiring validation: an exact graph check</h2>
+        <div class="grid cols-7-12 fill">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 480 360" role="img" aria-label="Connection map validation">
+              <!-- board: NVIDIA Jetson AI compute brain -->
+              <rect x="104" y="150" width="272" height="92" rx="16" fill="#140e24" stroke="#8b5cf6" stroke-width="1.9"/>
+              <text x="240" y="186" text-anchor="middle" fill="#c4b5fd" font-size="15" font-weight="800">NVIDIA Jetson Orin</text>
+              <text x="240" y="210" text-anchor="middle" fill="#a5b4fc" font-size="10.5" font-family="var(--mono)">CSI · I2C · UART · USB3 · GPIO · GND</text>
+              <!-- valid nodes -->
+              <circle cx="70" cy="66" r="33" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="70" y="62" text-anchor="middle" fill="#86efac" font-size="11.5">camera</text><text x="70" y="78" text-anchor="middle" fill="#86efac" font-size="10" font-family="var(--mono)">CSI</text>
+              <circle cx="240" cy="50" r="33" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="240" y="46" text-anchor="middle" fill="#86efac" font-size="11.5">IMU</text><text x="240" y="62" text-anchor="middle" fill="#86efac" font-size="10" font-family="var(--mono)">I2C</text>
+              <circle cx="410" cy="66" r="33" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="410" y="62" text-anchor="middle" fill="#86efac" font-size="11.5">GPS</text><text x="410" y="78" text-anchor="middle" fill="#86efac" font-size="10" font-family="var(--mono)">UART</text>
+              <!-- invalid node -->
+              <circle cx="408" cy="300" r="33" fill="#0e1626" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="5 4"/><text x="408" y="296" text-anchor="middle" fill="#fda4af" font-size="11.5">motor</text><text x="408" y="312" text-anchor="middle" fill="#fda4af" font-size="10" font-family="var(--mono)">"G99" ✗</text>
+              <!-- valid edges -->
+              <g stroke="#22c55e" stroke-width="2.4" opacity=".85">
+                <line x1="97" y1="88" x2="168" y2="152"/>
+                <line x1="240" y1="83" x2="240" y2="150"/>
+                <line x1="383" y1="88" x2="312" y2="152"/>
+              </g>
+              <!-- invalid edge -->
+              <line x1="350" y1="242" x2="386" y2="278" stroke="#f43f5e" stroke-width="2.4" stroke-dasharray="6 5"/>
+              <text x="372" y="258" fill="#f43f5e" font-size="18" font-weight="800">✗</text>
+            </svg>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <p>The diagram is parsed into a graph (<b>parts are nodes, connections are edges</b>) and tested against three exact constraints:</p>
+            <ul class="clean">
+              <li><b>Exactly one board.</b> Else: <code class="muted-code">no_board</code>.</li>
+              <li><b>Known part types.</b> Else: <code class="muted-code">unknown_part</code>.</li>
+              <li><b>Every endpoint is a real interface pin.</b> Else: <code class="muted-code">unknown_pin</code>.</li>
+            </ul>
+            <div class="eq" style="font-size:21px;">valid(<var>G</var>) <span class="op">⇔</span> issues(<var>G</var>) <span class="op">=</span> ∅</div>
+            <p class="dim" style="font-size:15px;margin:0;">The same function gates server-side storage <em>and</em> highlights problems in the UI, one source of truth, zero model calls.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 10 · DETERMINISTIC ALGORITHM 3: PHASE RESOLVER ░░░ -->
+      <section class="slide" data-section="Algorithms · Reconcile"
+        data-notes="Third algorithm: the phase resolver, which gives the self-healing timeline. The model occasionally marks a later phase done while leaving an earlier one spinning, with Components still 'active' after Firmware finished. That's inconsistent. The resolver is a tiny monotone projection: find the index of the furthest completed phase, then force every earlier phase to done. We call it 'furthest-done-wins.' It's a pure function (same input, same output) run both when displaying the timeline and when writing to the database, so the state can never drift. This is the mathematical guarantee of a consistent, never-stuck progress bar.">
+        <p class="kicker">Deterministic Algorithm · 3 of 3</p>
+        <h2>Phase reconciliation: "furthest-done-wins"</h2>
+        <div class="svg-wrap" style="flex:0 0 auto;height:210px;">
+          <svg viewBox="0 0 1180 210" role="img" aria-label="Phase reconciliation">
+            <g font-family="var(--sans)" text-anchor="middle" font-size="12.5" font-weight="700">
+              <text x="60" y="40" fill="#6b7a99" text-anchor="start" font-size="13">BEFORE: model left Components stuck "active"</text>
+              <!-- before row -->
+              <g>
+                <rect x="60"  y="56" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="135" y="84" fill="#86efac">intake ✓</text>
+                <rect x="222" y="56" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="297" y="84" fill="#86efac">brainstorm ✓</text>
+                <rect x="384" y="56" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="459" y="84" fill="#86efac">visual ✓</text>
+                <rect x="546" y="56" width="150" height="46" rx="10" fill="#1a0e14" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="5 4"/><text x="621" y="84" fill="#fda4af">components ◷</text>
+                <rect x="708" y="56" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="783" y="84" fill="#86efac">wiring ✓</text>
+                <rect x="870" y="56" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="945" y="84" fill="#86efac">firmware ✓</text>
+                <rect x="1032" y="56" width="120" height="46" rx="10" fill="#0e1626" stroke="#2b3a57" stroke-width="1.4"/><text x="1092" y="84" fill="#6b7a99">package</text>
+              </g>
+              <!-- after row -->
+              <text x="60" y="140" fill="#6b7a99" text-anchor="start" font-size="13">AFTER: projection forces everything before the furthest "done"</text>
+              <g>
+                <rect x="60"  y="150" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="135" y="178" fill="#86efac">intake ✓</text>
+                <rect x="222" y="150" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="297" y="178" fill="#86efac">brainstorm ✓</text>
+                <rect x="384" y="150" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="459" y="178" fill="#86efac">visual ✓</text>
+                <rect x="546" y="150" width="150" height="46" rx="10" fill="#071a0e" stroke="#22c55e" stroke-width="2"/><text x="621" y="178" fill="#86efac">components ✓</text>
+                <rect x="708" y="150" width="150" height="46" rx="10" fill="#0e1626" stroke="#22c55e" stroke-width="1.6"/><text x="783" y="178" fill="#86efac">wiring ✓</text>
+                <rect x="870" y="150" width="150" height="46" rx="10" fill="#0e1626" stroke="#eab308" stroke-width="1.8"/><text x="945" y="178" fill="#fde68a">firmware ★</text>
+                <rect x="1032" y="150" width="120" height="46" rx="10" fill="#0e1626" stroke="#2b3a57" stroke-width="1.4"/><text x="1092" y="178" fill="#6b7a99">package</text>
+                <text x="945" y="130" fill="#eab308" font-size="12" font-weight="800">furthest "done"</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="grid cols-2" style="flex:0 0 auto;margin-top:10px;">
+          <div class="eq" style="margin:0;">∀<var>p</var> : idx(<var>p</var>) &lt; max{ idx(<var>q</var>) : done(<var>q</var>) } &nbsp;⇒&nbsp; status(<var>p</var>) ← done</div>
+          <div style="display:flex;align-items:center;"><p style="margin:0;font-size:17px;">A <b>pure monotone projection</b>, applied on display <em>and</em> on write, so the timeline can never drift or get stuck loading.</p></div>
+        </div>
+      </section>
+
+      <!-- ░░░ 11 · THE REPAIR / SELF-IMPROVEMENT LOOP ░░░ -->
+      <section class="slide" data-section="Self-Healing"
+        data-notes="This is the 'if there are errors, the system fixes and improves itself' slide. Three concrete self-healing loops, all bounded. (1) Wiring: validation returns issues, and a targeted regeneration call is asked to fix exactly those issues, not regenerate blindly, and the result is re-validated. (2) Firmware: cloud compilation either yields a flashable hex or a compiler error, and the error surfaces as a one-click 'Ask AI to fix firmware' that feeds the exact error back. (3) The timeline reconciles on every write. The key scientific point: every loop is BOUNDED and ERROR-DIRECTED, so we feed the precise failure back, we don't just retry and hope. That's what makes it converge cheaply.">
+        <p class="kicker">Self-Healing &amp; Self-Improvement</p>
+        <h2>Error-directed repair loops: <em>bounded, not blind</em></h2>
+        <div class="svg-wrap" style="flex:0 0 auto;height:240px;">
+          <svg viewBox="0 0 1180 240" role="img" aria-label="Repair loop">
+            <defs><marker id="ra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/></marker>
+            <marker id="rr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f43f5e"/></marker></defs>
+            <g font-family="var(--sans)" text-anchor="middle">
+              <rect x="40"  y="74" width="170" height="60" rx="12" fill="#0e1626" stroke="#8b5cf6" stroke-width="1.5"/><text x="125" y="100" fill="#c4b5fd" font-size="13" font-weight="800">GENERATE</text><text x="125" y="120" fill="#aab6cf" font-size="11.5">LLM artifact</text>
+              <rect x="300" y="74" width="170" height="60" rx="12" fill="#0e1626" stroke="#eab308" stroke-width="1.5"/><text x="385" y="100" fill="#fde68a" font-size="13" font-weight="800">NORMALIZE</text><text x="385" y="120" fill="#aab6cf" font-size="11.5">deterministic</text>
+              <rect x="560" y="74" width="170" height="60" rx="12" fill="#0e1626" stroke="#22c55e" stroke-width="1.5"/><text x="645" y="100" fill="#86efac" font-size="13" font-weight="800">VALIDATE</text><text x="645" y="120" fill="#aab6cf" font-size="11.5">issues set</text>
+              <rect x="820" y="40" width="170" height="60" rx="12" fill="#071a0e" stroke="#22c55e" stroke-width="1.8"/><text x="905" y="66" fill="#86efac" font-size="13" font-weight="800">∅ → ACCEPT</text><text x="905" y="86" fill="#aab6cf" font-size="11.5">store · simulate</text>
+              <rect x="820" y="116" width="170" height="60" rx="12" fill="#1a0e14" stroke="#f43f5e" stroke-width="1.6"/><text x="905" y="142" fill="#fda4af" font-size="13" font-weight="800">≠ ∅ → REPAIR</text><text x="905" y="162" fill="#aab6cf" font-size="11.5">fix exactly these</text>
+              <g stroke="#8b5cf6" stroke-width="2.2" marker-end="url(#ra)" fill="none" opacity=".85">
+                <line x1="210" y1="104" x2="298" y2="104"/><line x1="470" y1="104" x2="558" y2="104"/>
+                <path d="M730,96 Q780,80 818,72"/>
+                <path d="M730,112 Q780,130 818,142"/>
+              </g>
+              <!-- feedback -->
+              <path d="M905,176 Q905,224 560,224 Q180,224 125,138" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#rr)"/>
+              <text x="470" y="206" fill="#fecdd3" font-size="12.5" font-weight="700" text-anchor="middle">targeted repair: feed the exact failure back (bounded)</text>
+            </g>
+          </svg>
+        </div>
+        <div class="grid cols-3" style="flex:0 0 auto;">
+          <div class="card"><h3 style="font-size:17px;"><span class="dot" style="background:var(--power)"></span>Wiring repair</h3><p class="dim" style="font-size:15px;margin:0;">Validation issues are handed to a focused "fix these" regeneration, then re-validated.</p></div>
+          <div class="card"><h3 style="font-size:17px;"><span class="dot" style="background:var(--motor)"></span>Firmware repair</h3><p class="dim" style="font-size:15px;margin:0;">A compiler error becomes one-click "Ask AI to fix firmware," feeding the exact message back.</p></div>
+          <div class="card"><h3 style="font-size:17px;"><span class="dot" style="background:var(--data)"></span>State repair</h3><p class="dim" style="font-size:15px;margin:0;">The timeline reconciles on every write, so stuck phases self-heal automatically.</p></div>
+        </div>
+      </section>
+
+      <!-- ░░░ 12 · PART FOUNDRY · grounded knowledge acquisition ░░░ -->
+      <section class="slide" data-section="Learning"
+        data-notes="This is the machine-learning / knowledge-acquisition slide and the 'right components' story. NovaArc is not limited to a fixed catalog. When a build references a part we don't know (a specific Jetson module, a flight controller, an industrial sensor), the Part Foundry does three things: it asks the model to synthesise a precise part definition (pins, interfaces, category). It GROUNDS that definition against the internet by fetching a real datasheet or product page the model proposes. Then it persists the verified part to the library. Learn once, reuse forever. Over time the deterministic registry grows, so fewer and fewer builds ever need the model at all, and the system literally gets cheaper and more capable with use.">
+        <p class="kicker">Knowledge Acquisition</p>
+        <h2>The Part Foundry: <em>learn once, reuse forever</em></h2>
+        <div class="svg-wrap" style="flex:0 0 auto;height:250px;">
+          <svg viewBox="0 0 1180 250" role="img" aria-label="Part foundry pipeline">
+            <defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#06b6d4"/></marker></defs>
+            <g font-family="var(--sans)" text-anchor="middle">
+              <rect x="20"  y="78" width="190" height="60" rx="12" fill="#0e1626" stroke="#f43f5e" stroke-width="1.5"/><text x="115" y="104" fill="#fda4af" font-size="13" font-weight="800">UNKNOWN PART</text><text x="115" y="124" fill="#aab6cf" font-size="11.5">e.g. "Pixhawk 6C"</text>
+              <rect x="270" y="78" width="190" height="60" rx="12" fill="#0e1626" stroke="#8b5cf6" stroke-width="1.5"/><text x="365" y="104" fill="#c4b5fd" font-size="13" font-weight="800">SYNTHESISE</text><text x="365" y="124" fill="#aab6cf" font-size="11.5">LLM proposes spec+URL</text>
+              <rect x="520" y="78" width="190" height="60" rx="12" fill="#0e1626" stroke="#06b6d4" stroke-width="1.5"/><text x="615" y="104" fill="#67e8f9" font-size="13" font-weight="800">GROUND</text><text x="615" y="124" fill="#aab6cf" font-size="11.5">fetch real datasheet</text>
+              <rect x="770" y="78" width="190" height="60" rx="12" fill="#0e1626" stroke="#22c55e" stroke-width="1.5"/><text x="865" y="104" fill="#86efac" font-size="13" font-weight="800">VERIFY PINS</text><text x="865" y="124" fill="#aab6cf" font-size="11.5">real interfaces</text>
+              <rect x="1000" y="78" width="160" height="60" rx="12" fill="#071a0e" stroke="#22c55e" stroke-width="1.8"/><text x="1080" y="104" fill="#86efac" font-size="13" font-weight="800">PERSIST</text><text x="1080" y="124" fill="#aab6cf" font-size="11.5">library forever</text>
+              <g stroke="#06b6d4" stroke-width="2.2" marker-end="url(#fa)" fill="none" opacity=".85">
+                <line x1="210" y1="108" x2="268" y2="108"/><line x1="460" y1="108" x2="518" y2="108"/><line x1="710" y1="108" x2="768" y2="108"/><line x1="960" y1="108" x2="998" y2="108"/>
+              </g>
+              <path d="M1080,138 Q1080,236 560,236 Q140,236 115,140" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="7 6" marker-end="url(#fa)"/>
+              <text x="560" y="218" fill="#bbf7d0" font-size="12.5" font-weight="700" text-anchor="middle">next time this part needs NO model call, it's already known</text>
+            </g>
+          </svg>
+        </div>
+        <div class="grid cols-2" style="flex:0 0 auto;">
+          <div class="callout">The deterministic registry <b>grows with use</b>. Each new part moves work permanently from the expensive layer to the free layer.</div>
+          <div style="display:flex;align-items:center;"><p class="dim" style="margin:0;font-size:17px;">This is how NovaArc guides the <b>right components</b> for any build (Arduino to industrial) without a hand-curated catalog, and without paying the model twice for the same knowledge.</p></div>
+        </div>
+      </section>
+
+      <!-- ░░░ 13 · AUTONOMOUS SYSTEMS · companion computer ░░░ -->
+      <section class="slide" data-section="Autonomy"
+        data-notes="For serious robotics (drones, rovers, self-driving builds), NovaArc switches architecture automatically when it detects autonomy in the idea. It designs the professional companion-computer pattern: an AI compute brain (NVIDIA Jetson or Raspberry Pi) runs perception and planning. A real-time controller (Pixhawk/PX4 or a motor controller) handles low-level actuation and safety. The brain talks to the controller over a link and NEVER drives motors directly. It names concrete, current tools (ROS2, YOLO with TensorRT acceleration, SLAM, Nav2, MAVROS) and matches the model precision to the compute budget in TOPS. Here 'wiring' becomes a module-level connection map over real interfaces, not a breadboard. Safety is always foregrounded: props-off bench testing, kill switch, failsafes.">
+        <p class="kicker">Intelligent Autonomous Systems</p>
+        <h2>The companion-computer architecture</h2>
+        <div class="grid cols-7-12 fill" style="align-items:center;">
+          <div class="svg-wrap" style="max-height:470px;">
+            <svg viewBox="0 0 440 360" role="img" aria-label="Perception planning control pipeline" style="max-height:470px;">
+              <defs><marker id="ca" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/></marker></defs>
+              <g font-family="var(--sans)" text-anchor="middle">
+                <!-- sensors -->
+                <rect x="14" y="44" width="126" height="40" rx="9" fill="#0e1626" stroke="#06b6d4" stroke-width="1.4"/><text x="77" y="69" fill="#67e8f9" font-size="12">Depth camera</text>
+                <rect x="14" y="96" width="126" height="40" rx="9" fill="#0e1626" stroke="#14b8a6" stroke-width="1.4"/><text x="77" y="121" fill="#5eead4" font-size="12">LiDAR</text>
+                <rect x="14" y="148" width="126" height="40" rx="9" fill="#0e1626" stroke="#22c55e" stroke-width="1.4"/><text x="77" y="173" fill="#86efac" font-size="12">IMU · GPS</text>
+                <!-- brain -->
+                <rect x="176" y="42" width="142" height="146" rx="14" fill="#140e24" stroke="#8b5cf6" stroke-width="1.8"/>
+                <text x="247" y="70" fill="#c4b5fd" font-size="13" font-weight="800">AI BRAIN</text>
+                <text x="247" y="90" fill="#aab6cf" font-size="10.5">Jetson / Pi</text>
+                <text x="247" y="114" fill="#e8eefb" font-size="11">Perception</text>
+                <text x="247" y="136" fill="#e8eefb" font-size="11">YOLO · SLAM</text>
+                <text x="247" y="158" fill="#e8eefb" font-size="11">Planning · Nav2</text>
+                <text x="247" y="180" fill="#7dd3fc" font-size="10" font-family="var(--mono)">ROS2</text>
+                <!-- controller -->
+                <rect x="176" y="224" width="142" height="72" rx="12" fill="#1a1403" stroke="#eab308" stroke-width="1.6"/>
+                <text x="247" y="252" fill="#fde68a" font-size="12.5" font-weight="800">REAL-TIME</text>
+                <text x="247" y="270" fill="#fde68a" font-size="12.5" font-weight="800">CONTROLLER</text>
+                <text x="247" y="288" fill="#aab6cf" font-size="10">Pixhawk · PX4 · ESC</text>
+                <!-- actuators -->
+                <rect x="176" y="316" width="142" height="36" rx="9" fill="#0e1626" stroke="#f43f5e" stroke-width="1.4"/><text x="247" y="339" fill="#fda4af" font-size="12">Motors · servos</text>
+                <!-- edges -->
+                <g stroke="#06b6d4" stroke-width="1.8" marker-end="url(#ca)" fill="none" opacity=".8">
+                  <line x1="140" y1="64" x2="174" y2="86"/><line x1="140" y1="116" x2="174" y2="116"/><line x1="140" y1="168" x2="174" y2="148"/>
+                </g>
+                <line x1="247" y1="188" x2="247" y2="222" stroke="#8b5cf6" stroke-width="2.2" marker-end="url(#ca)"/>
+                <text x="300" y="208" fill="#c4b5fd" font-size="10" font-family="var(--mono)">MAVLink</text>
+                <line x1="247" y1="296" x2="247" y2="314" stroke="#eab308" stroke-width="2.2" marker-end="url(#ca)"/>
+              </g>
+            </svg>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <ul class="clean">
+              <li><b>The brain never drives motors.</b> A <b>real-time controller</b> actuates and enforces safety.</li>
+              <li><b>Concrete, current tools:</b> ROS2, YOLO + TensorRT, SLAM, Nav2, MAVROS.</li>
+              <li><b>Compute-matched precision:</b> FP16 / INT8 engines sized to the board's TOPS budget.</li>
+              <li><b>"Wiring" becomes a connection map</b> of real interfaces (USB3, CSI, UART, CAN).</li>
+            </ul>
+            <div class="callout" style="border-color:var(--motor);">Safety first: props-off bench testing, a hardware kill switch, and failsafes, on top of a tested manual baseline.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 14 · SIMULATION · ground truth ░░░ -->
+      <section class="slide" data-section="Simulation"
+        data-notes="The verification layer: in-browser simulation. For the AVR family (Arduino Uno, Nano, Mega) we run the compiled firmware on a cycle-accurate virtual ATmega328p at 16 MHz, entirely in the browser, no backend. GPIO pin changes drive the on-screen components, and serial output streams to a live monitor. This closes the loop with GROUND TRUTH: the user watches the real firmware exercise the validated wiring before buying a single part. It converts 'the AI thinks this works' into 'you can see it work.' Firmware is compiled to a flashable hex via a cloud service, libraries are auto-resolved from a verified set, and results are cached by a hash of the sketch so repeated builds are free.">
+        <p class="kicker">Verification by Execution</p>
+        <h2>In-browser simulation as <em>ground truth</em></h2>
+        <div class="grid cols-2 fill">
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--cam)"></span>Cycle-accurate virtual machine</h3>
+            <ul class="clean">
+              <li>A virtual <b>ATmega328p @ 16&nbsp;MHz</b> executes the real compiled <code>.hex</code>, no backend.</li>
+              <li><b>GPIO → visuals.</b> Pin changes drive the on-screen board, LEDs, sensors.</li>
+              <li><b>Live serial monitor</b> streams the firmware's own output.</li>
+              <li>Auto-layout places parts and jumper wires from pin metadata.</li>
+            </ul>
+          </div>
+          <div class="card glow">
+            <h3><span class="dot" style="background:var(--data)"></span>Compile once, reuse free</h3>
+            <ul class="clean">
+              <li>Firmware compiles to a flashable <code>.hex</code> via a cloud service.</li>
+              <li><b>Libraries auto-resolve</b> from 16+ verified Arduino mappings.</li>
+              <li>Results are <b>cached by a hash</b> of sketch + libraries, so repeat builds cost nothing.</li>
+            </ul>
+            <div class="callout" style="margin-top:6px;">"The AI thinks it works" becomes <b>"you watch it work"</b>, before buying a single part.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 15 · THE ECONOMICS ░░░ -->
+      <section class="slide" data-section="Economics"
+        data-notes="Now the cost argument, the reason this matters commercially and scientifically. A monolithic agent re-prompts a large model at every step, including retries until something validates, so the token count, and the cost, is effectively unbounded. NovaArc's marginal cost per build is a small SUM of a few BOUNDED model calls, because deterministic steps cost only CPU (near zero), the model runs at low temperature with capped token budgets, a tiered router tries a cheaper reasoning tier first and only falls back when needed, repair is targeted rather than blind retry, and compiled artifacts and learned parts are cached forever. Point at the bars: the expensive approach grows with every retry, while ours is flat and low. The intelligence didn't get worse, the spend did.">
+        <p class="kicker">The Economics of Intelligence</p>
+        <h2>Why it is intelligent <em>and</em> inexpensive</h2>
+        <div class="grid cols-7-12 fill">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 440 320" role="img" aria-label="Cost comparison">
+              <!-- axes -->
+              <line x1="60" y1="20" x2="60" y2="270" stroke="#6b7a99" stroke-width="1.4"/>
+              <line x1="60" y1="270" x2="420" y2="270" stroke="#6b7a99" stroke-width="1.4"/>
+              <text x="26" y="150" fill="#aab6cf" font-size="12" transform="rotate(-90 26 150)" text-anchor="middle">cost&nbsp;per&nbsp;build&nbsp;→</text>
+              <!-- monolithic bar (tall, growing) -->
+              <rect x="110" y="40" width="90" height="230" rx="6" fill="#f43f5e" opacity=".85"/>
+              <text x="155" y="30" fill="#fda4af" font-size="12" font-weight="800" text-anchor="middle">Monolithic</text>
+              <text x="155" y="292" fill="#aab6cf" font-size="11" text-anchor="middle">retry × every step</text>
+              <!-- novaarc bar (short) -->
+              <rect x="270" y="212" width="90" height="58" rx="6" fill="#22c55e" opacity=".9"/>
+              <text x="315" y="200" fill="#86efac" font-size="12" font-weight="800" text-anchor="middle">NovaArc</text>
+              <text x="315" y="292" fill="#aab6cf" font-size="11" text-anchor="middle">few bounded calls</text>
+              <!-- deterministic sliver inside -->
+              <rect x="270" y="258" width="90" height="12" rx="3" fill="#eab308"/>
+              <text x="372" y="268" fill="#fde68a" font-size="10" text-anchor="start">≈0 (CPU)</text>
+            </svg>
+          </div>
+          <div class="center-v" style="display:flex;flex-direction:column;justify-content:center;">
+            <div class="eq">
+              <var>C</var><sub>build</sub> <span class="op">=</span> Σ<sub style="font-size:.6em"><var>i</var>∈gen</sub> ( <var>t</var><sub><var>i</var></sub> <span class="op">·</span> price(tier<sub><var>i</var></sub>) ) <span class="op">+</span> <span style="color:var(--power)">C</span><sub style="color:var(--power)">det</sub><sup>≈0</sup>
+            </div>
+            <ul class="clean">
+              <li><b>Deterministic steps are ≈ free</b>: pure CPU, no tokens.</li>
+              <li><b>Low temperature, capped tokens</b> keep each generative call small and predictable.</li>
+              <li><b>Tiered routing:</b> a cheaper reasoning tier first, fallback only on failure.</li>
+              <li><b>Targeted repair &amp; caching</b> replace unbounded retry-until-valid.</li>
+            </ul>
+            <div class="callout">A monolithic agent's cost grows with every retry. Ours is a <b>small, bounded sum</b>. The intelligence didn't shrink, the spend did.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 16 · VALIDATION / RIGOUR ░░░ -->
+      <section class="slide" data-section="Rigour"
+        data-notes="Close the scientific case with evidence of rigour. The deterministic core is covered by 51 unit tests across three suites: types and phase resolution, diagram/pin normalization and simulation helpers, and library resolution. Because the hard guarantees live in pure functions, they are exhaustively testable, unlike a black-box model. Reinforce the design principles: well-posed sub-problems get exact algorithms, the model is bounded and verified, knowledge is grounded and cached, and every loop is error-directed and converges. This is a reproducible engineering architecture, not a prompt.">
+        <p class="kicker">Rigour &amp; Reproducibility</p>
+        <h2>The guarantees live in <em>pure, tested functions</em></h2>
+        <div class="grid cols-3" style="flex:0 0 auto;margin-bottom:20px;">
+          <div class="card glow stat"><span class="n ai">51</span><span class="l">unit tests over the deterministic core</span></div>
+          <div class="card glow stat"><span class="n mcu">3</span><span class="l">suites · types · simulation · libraries</span></div>
+          <div class="card glow stat"><span class="n data">∅</span><span class="l">the convergence target: zero issues</span></div>
+        </div>
+        <div class="grid cols-2 fill">
+          <div class="card">
+            <h3><span class="dot" style="background:var(--data)"></span>Why pure functions matter</h3>
+            <p class="dim" style="font-size:16px;">Pin normalization, graph validation, and phase reconciliation are deterministic: same input, same output. They are <b>exhaustively testable</b>, unlike a black-box model, so the system's correctness guarantees are <b>provable and reproducible</b>.</p>
+          </div>
+          <div class="card">
+            <h3><span class="dot" style="background:var(--ai)"></span>Design principles</h3>
+            <ul class="clean" style="margin-top:2px;">
+              <li>Well-posed sub-problem → <b>exact algorithm</b>.</li>
+              <li>Open-ended step → <b>bounded, verified model call</b>.</li>
+              <li>New knowledge → <b>grounded &amp; cached forever</b>.</li>
+              <li>Every loop is <b>error-directed</b> and converges.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░░░ 17 · CLOSING ░░░ -->
+      <section class="slide title-slide" data-section="Conclusion"
+        data-notes="Land the thesis. Repeat the one-sentence claim and invite questions. NovaArc Robotics shows that expert-level autonomy and design do not require an ever-larger, ever-more-expensive model. By decomposing the problem, solving the well-posed parts exactly, bounding and verifying the model, grounding and caching knowledge, and closing every loop with error-directed repair, we get a system that is intelligent, cheap, self-healing, and, crucially, reproducible. Thank the audience, then open the floor. Offer to walk through any single algorithm or the live workspace in depth.">
+        <p class="kicker">Conclusion</p>
+        <h1 style="font-size:58px;">Intelligence in the <em style="font-style:normal;color:var(--ai)">loop</em>,<br>not in the <span style="color:var(--motor)">price tag</span>.</h1>
+        <p class="lead" style="max-width:920px;">NovaArc Robotics turns a plain-language idea into a wired, coded, simulated system by solving the well-posed parts <b>exactly</b>, bounding and verifying the model, grounding and caching knowledge, and closing every loop with <b>error-directed repair</b>: intelligent, inexpensive, self-healing, and reproducible.</p>
+        <div class="tag-row" style="margin-top:26px;">
+          <span class="tag">Bounded cognition loop</span>
+          <span class="tag">Exact deterministic core · 51 tests</span>
+          <span class="tag">Grounded knowledge acquisition</span>
+          <span class="tag">Execution-verified designs</span>
+        </div>
+        <div class="byline" style="margin-top:34px;">
+          <div class="avatar">G</div>
+          <div><b>Dr. George</b> <span class="sep">·</span> Questions &amp; live walk-through welcome</div>
+        </div>
+      </section>
+
+    </div><!-- /#stage -->
+  </div><!-- /#stage-wrap -->
+
+  <div id="footer">
+    <span class="brand">NOVA<b>ARC</b> · ROBOTICS</span>
+    <span id="section-label"></span>
+    <span class="count"><span id="cur">1</span> / <span id="total">17</span></span>
+  </div>
+
+  <div id="notes">
+    <h4>Speaker notes · <span id="notes-section"></span></h4>
+    <div id="notes-body"></div>
+    <p class="hint">Press <b>N</b> to hide · <b>←/→</b> to move · <b>P</b> to export PDF</p>
+  </div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0;
+  var stage = document.getElementById('stage');
+  var progress = document.getElementById('progress');
+  var curEl = document.getElementById('cur');
+  var totalEl = document.getElementById('total');
+  var sectionLabel = document.getElementById('section-label');
+  var notes = document.getElementById('notes');
+  var notesBody = document.getElementById('notes-body');
+  var notesSection = document.getElementById('notes-section');
+  totalEl.textContent = slides.length;
+
+  function fitStage() {
+    var pad = 0;
+    var sx = (window.innerWidth - pad) / 1280;
+    var sy = (window.innerHeight - pad) / 720;
+    var s = Math.min(sx, sy);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+
+  function render() {
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    progress.style.width = ((cur) / (slides.length - 1) * 100) + '%';
+    curEl.textContent = cur + 1;
+    var sec = slides[cur].getAttribute('data-section') || '';
+    sectionLabel.textContent = sec;
+    notesSection.textContent = sec;
+    notesBody.innerHTML = '<p>' + (slides[cur].getAttribute('data-notes') || '') + '</p>';
+  }
+
+  function go(n) { cur = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+  function next() { go(cur + 1); }
+  function prev() { go(cur - 1); }
+
+  document.addEventListener('keydown', function (e) {
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': prev(); break;
+      case 'Home': go(0); break;
+      case 'End': go(slides.length - 1); break;
+      case 'n': case 'N': case 's': case 'S': notes.classList.toggle('show'); break;
+      case 'f': case 'F':
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+        else { document.exitFullscreen && document.exitFullscreen(); }
+        break;
+      case 'p': case 'P': window.print(); break;
+    }
+  });
+
+  // Click zones: right half = next, left half = prev (ignore clicks on links)
+  document.getElementById('stage-wrap').addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    if (e.clientX > window.innerWidth * 0.5) next(); else prev();
+  });
+
+  // Touch swipe
+  var tx = 0;
+  window.addEventListener('touchstart', function (e) { tx = e.changedTouches[0].clientX; }, { passive: true });
+  window.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 40) { dx < 0 ? next() : prev(); }
+  }, { passive: true });
+
+  window.addEventListener('resize', fitStage);
+  // deep-link by hash (#5)
+  var h = parseInt((location.hash || '').replace('#', ''), 10);
+  if (!isNaN(h)) cur = Math.max(0, Math.min(slides.length - 1, h - 1));
+  fitStage();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "name": "nova-arc-collab",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/index.ts",
+
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "<your-cloudflare-account-id>",
+    "CLOUDFLARE_AI_GATEWAY_ID": "default"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "novaarc",
+      "database_id": "<your-d1-database-id>"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "novaarc-assets"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COLLAB_ROOMS",
+        "class_name": "CollabRoom"
+      },
+      {
+        "name": "AUDIO_JOBS",
+        "class_name": "AudioJobRoom"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_classes": ["CollabRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["AudioJobRoom"]
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+}

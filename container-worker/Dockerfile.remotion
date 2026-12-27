@@ -1,0 +1,53 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# NovaArc Remotion Renderer container
+#
+# Remotion's rendering engine needs Node + a real Chromium (native binaries), which
+# cannot run in WebContainer or a Worker — so MP4 export happens here, in a dedicated
+# Cloudflare Container. Debian (glibc) is used because Remotion does not support
+# Alpine/musl for rendering.
+# ──────────────────────────────────────────────────────────────────────────────
+FROM node:22-bookworm-slim
+
+# Patch known OS vulnerabilities, then install Chromium + fonts. Installing the
+# `chromium` package pulls in every shared library the headless browser needs
+# (libnss3, libgbm1, libasound2, …) so we don't have to enumerate them. Remotion is
+# pointed at this binary via REMOTION_BROWSER_EXECUTABLE.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
+      chromium \
+      fonts-liberation \
+      fonts-noto-color-emoji \
+      ca-certificates \
+      git \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV REMOTION_BROWSER_EXECUTABLE=/usr/bin/chromium
+# Neither Remotion nor Puppeteer should try to download their own browser — we use
+# the system Chromium installed above.
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV REMOTION_SKIP_BROWSER_DOWNLOAD=true
+
+WORKDIR /render
+
+# The render server itself has no dependencies (Node built-ins only); per-render the
+# project's own dependencies are installed into a temp dir.
+COPY remotion/package.json /render/package.json
+COPY remotion/server.mjs /render/server.mjs
+
+# Pre-warm the npm cache with the Remotion render toolchain so the per-render
+# `npm install` resolves from cache instead of the network (faster + reliable).
+# Kept at a pinned baseline version; projects that ship a different remotion
+# version still install correctly, this just warms the common case.
+RUN mkdir -p /tmp/remotion-prewarm && cd /tmp/remotion-prewarm && \
+    npm init -y >/dev/null 2>&1 && \
+    npm install --no-audit --no-fund \
+      remotion@4.0.290 \
+      @remotion/bundler@4.0.290 \
+      @remotion/renderer@4.0.290 \
+      @remotion/player@4.0.290 \
+      react@18.3.1 react-dom@18.3.1 >/dev/null 2>&1 || true && \
+    cd / && rm -rf /tmp/remotion-prewarm
+
+EXPOSE 8790
+
+CMD ["node", "/render/server.mjs"]

@@ -1,0 +1,135 @@
+:root {
+  --cm-backgroundColor: var(--nova-arc-elements-editor-backgroundColor, var(--nova-arc-elements-bg-depth-1));
+  --cm-textColor: var(--nova-arc-elements-editor-textColor, var(--nova-arc-elements-textPrimary));
+
+  /* Gutter */
+
+  --cm-gutter-backgroundColor: var(--nova-arc-elements-editor-gutter-backgroundColor, var(--cm-backgroundColor));
+  --cm-gutter-textColor: var(--nova-arc-elements-editor-gutter-textColor, var(--nova-arc-elements-textSecondary));
+  --cm-gutter-activeLineTextColor: var(--nova-arc-elements-editor-gutter-activeLineTextColor, var(--cm-gutter-textColor));
+
+  /* Fold Gutter */
+
+  --cm-foldGutter-textColor: var(--nova-arc-elements-editor-foldGutter-textColor, var(--cm-gutter-textColor));
+  --cm-foldGutter-textColorHover: var(--nova-arc-elements-editor-foldGutter-textColorHover, var(--cm-gutter-textColor));
+
+  /* Active Line */
+
+  --cm-activeLineBackgroundColor: var(--nova-arc-elements-editor-activeLineBackgroundColor, rgb(224 231 235 / 30%));
+
+  /* Cursor */
+
+  --cm-cursor-width: 2px;
+  --cm-cursor-backgroundColor: var(--nova-arc-elements-editor-cursorColor, var(--nova-arc-elements-textSecondary));
+
+  /* Matching Brackets */
+
+  --cm-matching-bracket: var(--nova-arc-elements-editor-matchingBracketBackgroundColor, rgb(50 140 130 / 0.3));
+
+  /* Selection */
+
+  --cm-selection-backgroundColorFocused: var(--nova-arc-elements-editor-selection-backgroundColor, #42b4ff);
+  --cm-selection-backgroundOpacityFocused: var(--nova-arc-elements-editor-selection-backgroundOpacity, 0.3);
+  --cm-selection-backgroundColorBlured: var(--nova-arc-elements-editor-selection-inactiveBackgroundColor, #c9e9ff);
+  --cm-selection-backgroundOpacityBlured: var(--nova-arc-elements-editor-selection-inactiveBackgroundOpacity, 0.3);
+
+  /* Panels */
+
+  --cm-panels-borderColor: var(--nova-arc-elements-editor-panels-borderColor, var(--nova-arc-elements-borderColor));
+
+  /* Search */
+
+  --cm-search-backgroundColor: var(--nova-arc-elements-editor-search-backgroundColor, var(--cm-backgroundColor));
+  --cm-search-textColor: var(--nova-arc-elements-editor-search-textColor, var(--nova-arc-elements-textSecondary));
+  --cm-search-closeButton-backgroundColor: var(--nova-arc-elements-editor-search-closeButton-backgroundColor, transparent);
+
+  --cm-search-closeButton-backgroundColorHover: var(
+    --nova-arc-elements-editor-search-closeButton-backgroundColorHover,
+    var(--nova-arc-elements-item-backgroundActive)
+  );
+
+  --cm-search-closeButton-textColor: var(
+    --nova-arc-elements-editor-search-closeButton-textColor,
+    var(--nova-arc-elements-item-contentDefault)
+  );
+
+  --cm-search-closeButton-textColorHover: var(
+    --nova-arc-elements-editor-search-closeButton-textColorHover,
+    var(--nova-arc-elements-item-contentActive)
+  );
+
+  --cm-search-button-backgroundColor: var(
+    --nova-arc-elements-editor-search-button-backgroundColor,
+    var(--nova-arc-elements-item-backgroundDefault)
+  );
+
+  --cm-search-button-backgroundColorHover: var(
+    --nova-arc-elements-editor-search-button-backgroundColorHover,
+    var(--nova-arc-elements-item-backgroundActive)
+  );
+
+  --cm-search-button-textColor: var(--nova-arc-elements-editor-search-button-textColor, var(--nova-arc-elements-textSecondary));
+
+  --cm-search-button-textColorHover: var(
+    --nova-arc-elements-editor-search-button-textColorHover,
+    var(--nova-arc-elements-textPrimary)
+  );
+
+  --cm-search-button-borderColor: var(--nova-arc-elements-editor-search-button-borderColor, transparent);
+  --cm-search-button-borderColorHover: var(--nova-arc-elements-editor-search-button-borderColorHover, transparent);
+
+  --cm-search-button-borderColorFocused: var(
+    --nova-arc-elements-editor-search-button-borderColorFocused,
+    var(--nova-arc-elements-borderColorActive)
+  );
+
+  --cm-search-input-backgroundColor: var(--nova-arc-elements-editor-search-input-backgroundColor, transparent);
+  --cm-search-input-textColor: var(--nova-arc-elements-editor-search-input-textColor, var(--nova-arc-elements-textPrimary));
+  --cm-search-input-borderColor: var(--nova-arc-elements-editor-search-input-borderColor, var(--nova-arc-elements-borderColor));
+
+  --cm-search-input-borderColorFocused: var(
+    --nova-arc-elements-editor-search-input-borderColorFocused,
+    var(--nova-arc-elements-borderColorActive)
+  );
+
+  /* Tooltip */
+
+  --cm-tooltip-backgroundColor: var(--nova-arc-elements-editor-tooltip-backgroundColor, var(--cm-backgroundColor));
+  --cm-tooltip-textColor: var(--nova-arc-elements-editor-tooltip-textColor, var(--nova-arc-elements-textPrimary));
+
+  --cm-tooltip-backgroundColorSelected: var(
+    --nova-arc-elements-editor-tooltip-backgroundColorSelected,
+    rgb(var(--nova-accent-500) / 0.3)
+  );
+
+  --cm-tooltip-textColorSelected: var(
+    --nova-arc-elements-editor-tooltip-textColorSelected,
+    var(--nova-arc-elements-textPrimary)
+  );
+
+  --cm-tooltip-borderColor: var(--nova-arc-elements-editor-tooltip-borderColor, var(--nova-arc-elements-borderColor));
+
+  --cm-searchMatch-backgroundColor: var(--nova-arc-elements-editor-searchMatch-backgroundColor, rgba(234, 92, 0, 0.33));
+}
+
+html[data-theme='light'] {
+  --nova-arc-elements-editor-gutter-textColor: #237893;
+  --nova-arc-elements-editor-gutter-activeLineTextColor: var(--nova-arc-elements-textPrimary);
+  --nova-arc-elements-editor-foldGutter-textColorHover: var(--nova-arc-elements-textPrimary);
+  --nova-arc-elements-editor-activeLineBackgroundColor: rgb(50 53 63 / 5%);
+  --nova-arc-elements-editor-tooltip-backgroundColorSelected: rgb(var(--nova-accent-500) / 0.2);
+  --nova-arc-elements-editor-search-button-backgroundColor: theme('colors.gray.100');
+  --nova-arc-elements-editor-search-button-backgroundColorHover: theme('colors.alpha.gray.10');
+}
+
+html[data-theme='dark'] {
+  --cm-backgroundColor: var(--nova-arc-elements-bg-depth-2);
+  --nova-arc-elements-editor-gutter-textColor: var(--nova-arc-elements-textTertiary);
+  --nova-arc-elements-editor-gutter-activeLineTextColor: var(--nova-arc-elements-textSecondary);
+  --nova-arc-elements-editor-selection-inactiveBackgroundOpacity: 0.3;
+  --nova-arc-elements-editor-activeLineBackgroundColor: rgb(50 53 63 / 50%);
+  --nova-arc-elements-editor-foldGutter-textColorHover: var(--nova-arc-elements-textPrimary);
+  --nova-arc-elements-editor-matchingBracketBackgroundColor: rgba(66, 180, 255, 0.3);
+  --nova-arc-elements-editor-search-button-backgroundColor: theme('colors.gray.800');
+  --nova-arc-elements-editor-search-button-backgroundColorHover: theme('colors.alpha.white.10');
+}

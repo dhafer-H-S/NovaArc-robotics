@@ -1,0 +1,87 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "nova-arc"
+compatibility_flags = ["nodejs_compat"]
+compatibility_date = "2024-07-01"
+pages_build_output_dir = "./build/client"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cloudflare D1 — primary relational database
+# Run: wrangler d1 create novaarc  → paste database_id below
+# Run: wrangler d1 migrations apply novaarc --remote  (after first deploy)
+# ──────────────────────────────────────────────────────────────────────────────
+[[d1_databases]]
+binding = "DB"
+database_name = "novaarc"
+database_id = "<your-d1-database-id>"
+migrations_dir = "app/lib/db/migrations"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cloudflare KV — session store + rate-limit counters
+# Run: wrangler kv namespace create SESSIONS  → paste id and preview_id below
+# ──────────────────────────────────────────────────────────────────────────────
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "<your-kv-namespace-id>"
+preview_id = "<your-kv-preview-id>"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cloudflare R2 — avatar + asset storage
+# Enable R2 in the Cloudflare Dashboard first, then:
+# Run: wrangler r2 bucket create novaarc-assets
+# Uncomment the block below after the bucket is created:
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "novaarc-assets"
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Secrets (set via CLI, never committed)
+# wrangler secret put SESSION_SECRET
+# wrangler secret put CSRF_SECRET
+# wrangler secret put SUPERADMIN_EMAIL
+# wrangler secret put SUPERADMIN_PASSWORD_HASH
+# wrangler secret put FAL_KEY
+# wrangler secret put OPENROUTER_API_KEY
+# wrangler secret put HYPERFUSION_API_KEY
+# wrangler secret put PEXELS_API_KEY
+# wrangler secret put CLOUDFLARE_ACCOUNT_ID
+# wrangler secret put CLOUDFLARE_AI_IMAGE_TOKEN
+# wrangler secret put CLOUDFLARE_AI_VIDEO_TOKEN
+# wrangler secret put OAUTH_CLIENT_ID
+# wrangler secret put OAUTH_CLIENT_SECRET
+# wrangler secret put SUPABASE_OAUTH_CLIENT_SECRET
+# ──────────────────────────────────────────────────────────────────────────────
+
+[vars]
+APP_ENV = "production"
+PUBLIC_APP_URL = "http://localhost:5173"
+SUPABASE_OAUTH_CLIENT_ID = ""
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cloudflare Containers — live preview engine
+# The container worker must be deployed first:
+#   cd container-worker && npm install && npx wrangler deploy
+# ──────────────────────────────────────────────────────────────────────────────
+[[services]]
+binding = "CONTAINERS"
+service = "nova-arc-containers"
+
+[[services]]
+binding = "COLLAB"
+service = "nova-arc-collab"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Marketing Org — always-on worker (store ingest + content generation + cron)
+# Deploy first: cd marketing-worker && npm install && npx wrangler deploy
+# ──────────────────────────────────────────────────────────────────────────────
+[[services]]
+binding = "MARKETING"
+service = "nova-arc-marketing"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Agents — live-browser worker (Browser Rendering + AgentBrowserRoom DO)
+# Deploy first: cd agents-worker && npm install && npx wrangler deploy
+# ──────────────────────────────────────────────────────────────────────────────
+[[services]]
+binding = "AGENTS"
+service = "nova-arc-agents"

@@ -1,0 +1,14 @@
+/* RTL layout overrides. Applied when <html dir="rtl"> is set (Arabic). */
+
+[dir='rtl'] {
+  /* flip the sidebar border from right to left */
+  .sidebar-main-border {
+    border-right: none;
+    border-left: 1px solid var(--nova-arc-elements-borderColor);
+  }
+
+  /* reverse chevron and arrow icons that face left in LTR */
+  .rtl-flip {
+    transform: scaleX(-1);
+  }
+}

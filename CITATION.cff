@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: If you use NovaArc in your work, please cite it using this metadata.
+title: NovaArc
+type: software
+license: Apache-2.0
+url: https://novafekra.com
+repository-code: https://github.com/dhafer-H-S/NovaArc-robotics
+authors:
+  - family-names: Tsaramirsis
+    given-names: George
+    email: gtsaramirsis@gmail.com
+    affiliation: NovaFekra FZC
+  - family-names: Sfaxi
+    given-names: Dhafer Hamza
+    email: dhaferhamzasfaxi1@gmail.com
+    affiliation: NovaFekra FZC
+  - family-names: Eladib
+    given-names: Abdelghany
+    email: aeladib@icloud.com
+  - family-names: Gouda
+    given-names: Hazem
+    email: hmgouda@yahoo.com

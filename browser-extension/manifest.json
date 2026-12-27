@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "NovaArc Connect",
+  "version": "1.0.0",
+  "description": "Securely connect a website session to your NovaArc browser agents. Your password is never shared — only the current session, encrypted at rest.",
+  "permissions": ["cookies", "storage", "tabs"],
+  "host_permissions": ["https://novaarc.dev/*", "<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "NovaArc Connect"
+  }
+}

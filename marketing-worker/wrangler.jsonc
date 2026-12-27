@@ -1,0 +1,75 @@
+{
+  // ============================================================
+  // nova-arc-marketing — always-on worker for the Marketing Org.
+  //
+  // Responsibilities:
+  //   1. StoreIngestRoom DO  — scrape Shopify store + extract Brand DNA
+  //   2. MarketingJobRoom DO — durable per-product content generation
+  //   3. scheduled() cron    — recurring campaigns + new-product detection
+  //
+  // Generation itself is delegated back to the Pages app over an HMAC
+  // internal endpoint so the heavy media pipeline (app/lib/media.ts)
+  // is not duplicated here.
+  // ============================================================
+  "name": "nova-arc-marketing",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/index.ts",
+
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "<your-cloudflare-account-id>",
+    "CLOUDFLARE_AI_GATEWAY_ID": "default",
+    // Base URL of the Pages app used for HMAC-signed generation callbacks.
+    "PUBLIC_APP_URL": "<your-app-url>"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "novaarc",
+      "database_id": "<your-d1-database-id>"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "novaarc-assets"
+    }
+  ],
+
+  // Cloudflare Browser Rendering — homepage screenshot for Brand DNA.
+  "browser": {
+    "binding": "BROWSER"
+  },
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STORE_INGEST",
+        "class_name": "StoreIngestRoom"
+      },
+      {
+        "name": "MARKETING_JOBS",
+        "class_name": "MarketingJobRoom"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["StoreIngestRoom", "MarketingJobRoom"]
+    }
+  ],
+
+  // Always-on scheduler — every 6 hours: advance recurring campaigns and
+  // re-scrape connected stores to detect newly added products.
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

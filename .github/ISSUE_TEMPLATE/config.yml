@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: NovaFekra
+    url: https://novafekra.com/contact/
+    about: Sales, partnerships and press.
+  - name: Report a security vulnerability
+    url: mailto:dhaferhamzasfaxi1@gmail.com
+    about: Please do not open a public issue for security problems.

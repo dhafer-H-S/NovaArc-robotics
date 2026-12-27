@@ -1,0 +1,8 @@
+{
+  "license": "Apache-2.0",
+  "name": "nova-arc-remotion-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "In-container HTTP server that renders a project's Remotion composition to MP4."
+}

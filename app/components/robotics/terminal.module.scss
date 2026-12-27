@@ -1,0 +1,195 @@
+/*
+ * Terminal design system — scoped to the Robotics build workspace only.
+ * A dark, monospace, uppercase-label aesthetic with consistent category and
+ * electrical-net colour tokens shared across the INFO / PARTS / WIRING / MECH /
+ * INSTRUCTIONS tabs. Everything is namespaced under .rterm so it never leaks
+ * into the rest of NovaArc.
+ */
+
+.rterm {
+  --rt-bg: #0a0b0d;
+  --rt-bg-1: #101216;
+  --rt-bg-2: #15181d;
+  --rt-bg-3: #1c2027;
+  --rt-border: #262b33;
+  --rt-border-strong: #333a44;
+  --rt-text: #e6e9ef;
+  --rt-text-2: #aab2bf;
+  --rt-text-3: #6b7280;
+  --rt-accent: #22c55e;
+  --rt-accent-2: #a78bfa;
+
+  /* Category palette (parts / nodes / mounts) */
+  --cat-compute: #6366f1;
+  --cat-mcu: #38bdf8;
+  --cat-sensor: #22c55e;
+  --cat-camera: #06b6d4;
+  --cat-lidar: #14b8a6;
+  --cat-module: #a855f7;
+  --cat-flight: #f59e0b;
+  --cat-esc: #ef4444;
+  --cat-motor: #f43f5e;
+  --cat-gps: #84cc16;
+  --cat-power: #eab308;
+  --cat-frame: #94a3b8;
+  --cat-structural: #38bdf8;
+  --cat-print: #a78bfa;
+  --cat-other: #64748b;
+
+  /* Electrical nets */
+  --net-data: #22c55e;
+  --net-power: #eab308;
+  --net-ground: #94a3b8;
+
+  /*
+   * The robotics workspace is always dark, but the shared <Markdown> component
+   * (used for assistant chat replies) reads the app-wide theme tokens. In the
+   * default light theme those resolve to near-black text, which renders
+   * unreadable on our dark chat bubbles. Remap them to the robotics palette so
+   * assistant messages are always legible regardless of the user's app theme.
+   */
+  --nova-arc-elements-textPrimary: var(--rt-text);
+  --nova-arc-elements-textSecondary: var(--rt-text-2);
+  --nova-arc-elements-textTertiary: var(--rt-text-3);
+  --nova-arc-elements-borderColor: var(--rt-border);
+  --nova-arc-elements-bg-depth-2: var(--rt-bg-2);
+  --nova-arc-elements-messages-linkColor: var(--rt-accent-2);
+  --nova-arc-elements-messages-inlineCode-background: var(--rt-bg-3);
+  --nova-arc-elements-messages-inlineCode-text: var(--rt-text);
+
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color: var(--rt-text);
+  background: var(--rt-bg);
+}
+
+/* Uppercase mono label used for section headers + tabs. */
+.label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* Generic surface card. */
+.card {
+  background: var(--rt-bg-1);
+  border: 1px solid var(--rt-border);
+  border-radius: 12px;
+}
+
+/* Small rounded chip / badge. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid var(--rt-border-strong);
+  background: var(--rt-bg-2);
+  color: var(--rt-text-2);
+  white-space: nowrap;
+}
+
+/* Tab bar (segmented control in the top bar). */
+.tabbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--rt-bg-1);
+  border: 1px solid var(--rt-border);
+  border-radius: 12px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rt-text-3);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.tab:hover {
+  color: var(--rt-text-2);
+}
+
+.tabActive {
+  color: #0a0b0d;
+  background: #ffffff;
+  font-weight: 600;
+}
+
+/* Small status dot shown on a tab that has content / issues. */
+.tabDot {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rt-accent);
+}
+
+/* Primary / secondary top-bar action buttons. */
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--rt-accent);
+  color: #06210f;
+  border: none;
+  cursor: pointer;
+}
+
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--rt-accent-2);
+  color: #150a2e;
+  border: none;
+  cursor: pointer;
+}
+
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--rt-text-2);
+  background: var(--rt-bg-2);
+  border: 1px solid var(--rt-border);
+  cursor: pointer;
+}
+
+.btnGhost:hover {
+  color: var(--rt-text);
+  border-color: var(--rt-border-strong);
+}
